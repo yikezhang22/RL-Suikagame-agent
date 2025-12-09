@@ -1,16 +1,17 @@
 """
 CNN-based DQN for Suika Game (PyTorch version)
-改进：使用CNN提取空间特征，替代MLP的flatten输入
-修正：GameInterface返回(640,)需要reshape到(20,16,2)
 """
 import os
 import random
 import collections
 import numpy as np
+import pandas as pd
+import time
 import torch
 import torch.nn as nn
 import torch.optim as optim
 import torch.nn.functional as F
+from GameInterface import GameInterface
 
 # 设置设备
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -24,6 +25,11 @@ BATCH_SIZE = 32
 LEARNING_RATE = 0.00005  # 🔧 降低学习率提高稳定性 (0.0001 → 0.00005)
 GAMMA = 0.99
 TARGET_UPDATE = 200
+
+OUTPUT_DIR = "CNN-DQN"
+BUFFER_DIR = "buffer"
+os.makedirs(OUTPUT_DIR, exist_ok=True)
+os.makedirs(BUFFER_DIR, exist_ok=True)
 
 # ============================================
 # CNN Q-Network
@@ -270,7 +276,6 @@ class CNN_DQN_Agent:
         self.optimizer.load_state_dict(checkpoint['optimizer'])
         self.epsilon = checkpoint['epsilon']
         self.global_step = checkpoint['global_step']
-        print(f"Model loaded from {path}")
 
 
 # ============================================
@@ -328,6 +333,14 @@ def train_cnn_dqn(env, agent, memory, num_episodes=2000,
         patience: Early stopping耐心值
     """
     # os.makedirs(model_dir, exist_ok=True)
+    timestamp = time.strftime("%Y-%m-%d_%H-%M-%S")
+    run_dir = os.path.join(OUTPUT_DIR, timestamp)
+    model_dir = os.path.join(run_dir, "models")
+    os.makedirs(model_dir, exist_ok=True)
+
+    history_path = os.path.join(run_dir, "training_history.csv")
+    print(f"[CNN-DQN] Current run folder: {run_dir}")
+
 
     print("="*60)
     print("Training CNN-DQN with Validation & Early Stopping")
@@ -364,6 +377,13 @@ def train_cnn_dqn(env, agent, memory, num_episodes=2000,
     losses = []
     val_scores_history = []
 
+    # 保存的训练历史
+    history = {
+        "episode": [],
+        "reward": [],
+        "epsilon": [],
+    }
+
     # Early stopping变量
     best_val_score = 0
     best_episode = 0
@@ -396,6 +416,10 @@ def train_cnn_dqn(env, agent, memory, num_episodes=2000,
             episode_reward += np.sum(reward) if hasattr(reward, '__len__') else reward
             state = next_state
             steps += 1
+        
+        history["episode"].append(episode)
+        history["reward"].append(episode_reward)
+        history["epsilon"].append(agent.epsilon)
 
         # 衰减epsilon
         agent.decay_epsilon()
@@ -470,6 +494,7 @@ def train_cnn_dqn(env, agent, memory, num_episodes=2000,
     # 保存最终模型
     final_path = os.path.join(model_dir, "final_model.pth")
     agent.save(final_path)
+    agent.save(os.path.join(OUTPUT_DIR,"final.pth"))
 
     print("\n" + "="*60)
     print("Training Complete!")
@@ -485,7 +510,13 @@ def train_cnn_dqn(env, agent, memory, num_episodes=2000,
         print(f"   All validation scores: {[f'{s:.1f}' for s in val_scores_history]}")
     print("="*60)
 
+    history_df = pd.DataFrame(history)
+    history_df.to_csv(history_path, index=False)
+    print(f"[History] Saved to {history_path}")
+
+    history_df.to_csv(os.path.join(OUTPUT_DIR,"training_history.csv"), index=False)
     return scores, losses, val_scores_history
+
 
 
 # ============================================
@@ -538,15 +569,12 @@ def test_cnn_dqn(env, agent, num_episodes=10, start_seed=1000):
 # 主函数
 # ============================================
 if __name__ == "__main__":
-    # 导入GameInterface
-    from GameInterface import GameInterface
-
     print("Initializing...")
     print(f"PyTorch version: {torch.__version__}")
     print(f"Device: {device}")
 
     # 创建环境和agent
-    env = GameInterface()
+    env = GameInterface(reward_mode=2)
     agent = CNN_DQN_Agent(action_dim=16)
     memory = ReplayMemory()
 
@@ -571,5 +599,5 @@ if __name__ == "__main__":
     print(f"Best model from episode with best validation score")
     test_cnn_dqn(env, agent, num_episodes=100)
 
-    torch.save(list(memory.buffer), 'buffer/replay_final_buffer_cnn.pt')
+    torch.save(list(memory.buffer), 'buffer/replay_buffer_final_cnn.pt')
     print("[INFO] Final replay buffer saved.")

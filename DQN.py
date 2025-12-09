@@ -310,10 +310,10 @@ if __name__ == "__main__":
 
     history = {
         "episode": [],
-        "reward_sum": [],
+        "reward": [],
         "epsilon": [],
         "loss": [],
-        "score": []
+        # "score": []
     }
 
     print("Warm up.")
@@ -337,14 +337,14 @@ if __name__ == "__main__":
             print(f"Episode {episode_id} | Epsilon={agent.e_greed:.3f} | Reward={total_reward:.2f}")
             score = compare_with_random(env, agent, action_dim)
 
-            history["episode"].append(episode_id)
-            history["reward_sum"].append(total_reward)
-            history["epsilon"].append(agent.e_greed)
-            history["loss"].append(avg_loss)
-            history["score"].append(score)
-
             torch.save(list(memory), os.path.join(BUFFER_DIR, "replay_buffer.pt"))
             print(f"[INFO] Saved replay buffer with {len(memory)} transitions")
+
+        history["episode"].append(episode_id)
+        history["reward"].append(total_reward)
+        history["epsilon"].append(agent.e_greed)
+        history["loss"].append(avg_loss)
+        # history["score"].append(score)
 
 
 
@@ -355,6 +355,9 @@ if __name__ == "__main__":
     paddle.save(agent.policy_net.state_dict(), FINAL_PARAM_PATH)
 
     pd.DataFrame(history).to_csv(history_path, index=False)
+    print(f"Training history saved to {history_path}")
+
+    pd.DataFrame(history).to_csv("DQN/training_history.csv", index=False)
     print(f"Training history saved to {history_path}")
 
 
