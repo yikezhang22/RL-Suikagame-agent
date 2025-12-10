@@ -14,7 +14,6 @@ import torch
 from GameInterface import GameInterface
 from PRNG import PRNG
 
-WEIGHT_DIR = "weights"
 OUTPUT_DIR = "DQN"
 BUFFER_DIR = "buffer"
 
@@ -294,15 +293,11 @@ if __name__ == "__main__":
     memory = ReplayMemory(MEMORY_SIZE)
     agent = Agent(build_model, feature_dim, action_dim, e_greed, e_greed_decrement)
 
-    # ========= 创建带时间戳的运行文件夹 =========
-    timestamp = time.strftime("%Y-%m-%d_%H-%M-%S")  # e.g. 2025-11-12_15-43-27
-    run_dir = os.path.join(OUTPUT_DIR, timestamp)
-    weight_dir = os.path.join(run_dir, "models")
+
+    weight_dir = os.path.join(OUTPUT_DIR, "models")
     os.makedirs(weight_dir, exist_ok=True)
 
-    history_path = os.path.join(run_dir, "training_history.csv")
-    print(f"Current run folder: {run_dir}")
-
+    history_path = os.path.join(OUTPUT_DIR, "training_history.csv")
 
     # if os.path.exists(FINAL_PARAM_PATH):
     #     print("Load final param.")
@@ -320,7 +315,7 @@ if __name__ == "__main__":
     while len(memory) < MEMORY_WARMUP_SIZE:
         run_episode(env, agent, memory, -1)
 
-    max_episode = 2000
+    max_episode = 5000
     episode_per_save = max_episode // 20
     print("Start training.")
     for episode_id in range(0, max_episode + 1):
@@ -346,18 +341,10 @@ if __name__ == "__main__":
         history["loss"].append(avg_loss)
         # history["score"].append(score)
 
-
-
-    final_model_path = os.path.join(weight_dir, "final_model.pdparams")
-    paddle.save(agent.policy_net.state_dict(), final_model_path)
-    print(f"Training complete, final model saved to {final_model_path}")
-
     paddle.save(agent.policy_net.state_dict(), FINAL_PARAM_PATH)
+    print(f"Training complete, final model saved to {FINAL_PARAM_PATH}")
 
     pd.DataFrame(history).to_csv(history_path, index=False)
-    print(f"Training history saved to {history_path}")
-
-    pd.DataFrame(history).to_csv("DQN/training_history.csv", index=False)
     print(f"Training history saved to {history_path}")
 
 

@@ -1,26 +1,28 @@
 """
-bc_pretrain.py
+pretrain_bc.py
 
 从 replay_buffer.pt 中提取 (state, action) 做 Behavior Cloning (BC) 预训练，
 训练一个 policy 网络，输出 BC_pretrained_policy.pt。
 """
 
 import os
+import numpy as np
 import torch
 import torch.nn as nn
 import torch.optim as optim
 from torch.utils.data import Dataset, DataLoader
 
-
+OUTPUT_DIR = "BC"
+os.makedirs(OUTPUT_DIR,exist_ok=True)
+# SAVE_MODEL_PATH = os.path.join(OUTPUT_DIR, "BC_pretrained_policy.pt")
+SAVE_MODEL_PATH =os.path.join(OUTPUT_DIR,"BC_pretrained_policy_cnn.pt")
 
 # REPLAY_BUFFER_PATH = "buffer/replay_buffer_final.pt"
-# SAVE_MODEL_PATH = "BC/BC_pretrained_policy.pt"
-
 REPLAY_BUFFER_PATH = "buffer/replay_buffer_final_cnn.pt"
-SAVE_MODEL_PATH = "BC/BC_pretrained_policy_cnn.pt"
+
 
 BATCH_SIZE = 256
-EPOCHS = 20
+EPOCHS = 50
 LR = 1e-3
 
 
@@ -93,7 +95,7 @@ def main():
     optimizer = optim.Adam(model.parameters(), lr=LR)
     criterion = nn.CrossEntropyLoss()
 
-
+    avg_loss_lst = []
     print("[INFO] Start BC pretraining...")
     for epoch in range(EPOCHS):
         total_loss = 0
@@ -108,12 +110,18 @@ def main():
             total_loss += loss.item()
 
         avg_loss = total_loss / len(dataloader)
+        avg_loss_lst.append(avg_loss)
         print(f"Epoch {epoch+1}/{EPOCHS}  Loss={avg_loss:.4f}")
 
     # save model
     os.makedirs(os.path.dirname(SAVE_MODEL_PATH), exist_ok=True)
     torch.save(model.state_dict(), SAVE_MODEL_PATH)
     print(f"[INFO] BC pretrained policy saved → {SAVE_MODEL_PATH}")
+
+    # save loss
+    LOSS_PATH = os.path.join(OUTPUT_DIR, "loss_cnn.npy")
+    np.save(LOSS_PATH, np.array(avg_loss_lst))
+    print(f"[INFO] Loss saved → {LOSS_PATH}")
 
 
 if __name__ == "__main__":

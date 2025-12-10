@@ -21,17 +21,17 @@ evaluate_random.seed("RedContritio")
 
 # Initialized with BC_MLP
 # BC_MODEL_PATH = "BC/BC_pretrained_policy.pt"
-# OUTPUT_DIR = "PPO/BC_MLP"
+# OUTPUT_DIR = "PPO2/BC_MLP"
 
 # Initialized with BC_CNN
 BC_MODEL_PATH = "BC/BC_pretrained_policy_cnn.pt"
-OUTPUT_DIR = "PPO/BC_CNN"
+OUTPUT_DIR = "PPO2/BC_CNN"
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)    # Create directory if not exists
 
 
 # Training hyperparameters
-NUM_EPISODES = 2000         # Total episodes to train
+NUM_EPISODES = 5000         # Total episodes to train
 BATCH_SIZE = 2048           # Steps before PPO update
 PPO_EPOCHS = 10             # PPO update epochs per batch
 MINI_BATCH_SIZE = 256       # Mini-batch size for PPO updates
@@ -317,12 +317,10 @@ def compare_with_random(env: GameInterface, agent: ActorCritic, action_count: in
 
 # ==================== Main Training Loop ====================
 def train_online_ppo():
-    timestamp = time.strftime("%Y-%m-%d_%H-%M-%S")
-    run_dir = os.path.join(OUTPUT_DIR, timestamp)
-    weight_dir = os.path.join(run_dir, "models")
+    weight_dir = os.path.join(OUTPUT_DIR, "models")
     os.makedirs(weight_dir, exist_ok=True)
     
-    print(f"\n[INFO] Run directory: {run_dir}")
+    print(f"\n[INFO] Run directory: {OUTPUT_DIR}")
     
     # Initialize environment
     REWARD_MODE = 2
@@ -517,17 +515,15 @@ def train_online_ppo():
     print(f"Final test set score: {np.mean(test_scores):.1f}")
 
     # Save final model
-    final_model_path = os.path.join(weight_dir, "final_model.pt")
+    final_model_path = os.path.join(OUTPUT_DIR, "final.pt")
     torch.save(model.state_dict(), final_model_path)
     print(f"\n[INFO] Final model saved → {final_model_path}")
-    torch.save(model.state_dict(), os.path.join(OUTPUT_DIR, "final.pt"))
     
     # Save training history (separate files for clarity)
-    pd.DataFrame(episode_history).to_csv(os.path.join(run_dir, 'training_history.csv'), index=False)
-    pd.DataFrame(update_history).to_csv(os.path.join(run_dir, 'update_history.csv'), index=False)
-    pd.DataFrame(eval_history).to_csv(os.path.join(run_dir, 'eval_history.csv'), index=False)
-    print(f"[INFO] Training history saved to {run_dir}")
     pd.DataFrame(episode_history).to_csv(os.path.join(OUTPUT_DIR, 'training_history.csv'), index=False)
+    pd.DataFrame(update_history).to_csv(os.path.join(OUTPUT_DIR, 'update_history.csv'), index=False)
+    pd.DataFrame(eval_history).to_csv(os.path.join(OUTPUT_DIR, 'eval_history.csv'), index=False)
+    print(f"[INFO] Training history saved to {OUTPUT_DIR}")
     
     # Plot training curves
     # plot_training_curves(episode_history, update_history, eval_history, run_dir)

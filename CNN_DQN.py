@@ -333,13 +333,11 @@ def train_cnn_dqn(env, agent, memory, num_episodes=2000,
         patience: Early stopping耐心值
     """
     # os.makedirs(model_dir, exist_ok=True)
-    timestamp = time.strftime("%Y-%m-%d_%H-%M-%S")
-    run_dir = os.path.join(OUTPUT_DIR, timestamp)
-    model_dir = os.path.join(run_dir, "models")
+    model_dir = os.path.join(OUTPUT_DIR, "models")
     os.makedirs(model_dir, exist_ok=True)
 
-    history_path = os.path.join(run_dir, "training_history.csv")
-    print(f"[CNN-DQN] Current run folder: {run_dir}")
+    history_path = os.path.join(OUTPUT_DIR, "training_history.csv")
+    print(f"[CNN-DQN] Current run folder: {OUTPUT_DIR}")
 
 
     print("="*60)
@@ -587,7 +585,7 @@ if __name__ == "__main__":
     # 训练（关闭Early Stopping，完整训练）
     scores, losses, val_scores = train_cnn_dqn(
         env, agent, memory,
-        num_episodes=2000,
+        num_episodes=5000,
         patience=10000  # 设置为很大的值，实际不会触发early stopping
     )
 
@@ -599,5 +597,5 @@ if __name__ == "__main__":
     print(f"Best model from episode with best validation score")
     test_cnn_dqn(env, agent, num_episodes=100)
 
-    torch.save(list(memory.buffer), 'buffer/replay_buffer_final_cnn.pt')
+    torch.save(list(memory.buffer), os.path.join(BUFFER_DIR,'replay_buffer_final_cnn.pt'))
     print("[INFO] Final replay buffer saved.")
