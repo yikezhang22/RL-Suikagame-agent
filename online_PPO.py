@@ -15,26 +15,26 @@ from PRNG import PRNG
 evaluate_random = PRNG()
 evaluate_random.seed("RedContritio")
 
-# Default
-# BC_MODEL_PATH = None
-# OUTPUT_DIR = "PPO/Default"
+# Default (no initialization)
+BC_MODEL_PATH = None
+OUTPUT_DIR = "PPO/Default"
 
 # Initialized with BC_MLP
 # BC_MODEL_PATH = "BC/BC_pretrained_policy.pt"
 # OUTPUT_DIR = "PPO2/BC_MLP"
 
 # Initialized with BC_CNN
-BC_MODEL_PATH = "BC/BC_pretrained_policy_cnn.pt"
-OUTPUT_DIR = "PPO2/BC_CNN"
+# BC_MODEL_PATH = "BC/BC_pretrained_policy_cnn.pt"
+# OUTPUT_DIR = "PPO2/BC_CNN"
 
-os.makedirs(OUTPUT_DIR, exist_ok=True)    # Create directory if not exists
+os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 
 # Training hyperparameters
-NUM_EPISODES = 5000         # Total episodes to train
-BATCH_SIZE = 2048           # Steps before PPO update
-PPO_EPOCHS = 10             # PPO update epochs per batch
-MINI_BATCH_SIZE = 256       # Mini-batch size for PPO updates
+NUM_EPISODES = 5000     
+BATCH_SIZE = 2048       
+PPO_EPOCHS = 10           
+MINI_BATCH_SIZE = 256       
 LR = 1e-4
 GAMMA = 0.99
 LAMBDA = 0.95
@@ -47,9 +47,9 @@ MAX_GRAD_NORM = 0.5
 DROPOUT = 0.2
 
 # Evaluation
-EVALUATE_EVERY = 100        # Evaluate every N episodes
-EVALUATE_TIMES = 25         # Number of evaluation episodes
-SAVE_EVERY = 100            # Save model every N episodes
+EVALUATE_EVERY = 100     
+EVALUATE_TIMES = 25   
+SAVE_EVERY = 100  
 
 # Game settings
 MAX_STEPS_PER_EPISODE = 500  # Safety limit
@@ -64,7 +64,7 @@ class RandomAgent:
     def predict(self):
         return np.random.randint(0, self.action_num)
 
-# ==================== Actor-Critic Network ====================
+# ctor-Critic Network
 class ActorCritic(nn.Module):
     def __init__(self, state_dim, action_dim):
         super().__init__()
@@ -109,7 +109,7 @@ class ActorCritic(nn.Module):
         return action.item(), log_prob.item(), value.item(), entropy.item()
 
 
-# ==================== Rollout Buffer ====================
+# Rollout Buffer
 class RolloutBuffer:
     def __init__(self):
         self.states = []
@@ -175,7 +175,7 @@ class RolloutBuffer:
     def __len__(self):
         return len(self.states)
 
-# ==================== PPO Update Function ====================
+# PPO Update Function
 def ppo_update(model, optimizer, buffer_data, ppo_epochs, mini_batch_size, clip_eps, value_coef, entropy_coef):
     """Perform PPO updates"""
     states = buffer_data['states']
@@ -255,7 +255,7 @@ def ppo_update(model, optimizer, buffer_data, ppo_epochs, mini_batch_size, clip_
     
     return {k: np.mean(v) for k, v in update_metrics.items()}
 
-# # ==================== Evaluation Function ====================
+# Evaluation Function
 def evaluate(
     env: GameInterface, agent: RandomAgent, seed: int = None
 ) -> typing.Tuple[float, float]:
@@ -315,7 +315,7 @@ def compare_with_random(env: GameInterface, agent: ActorCritic, action_count: in
     )
     return scores1
 
-# ==================== Main Training Loop ====================
+# Main Training Loop
 def train_online_ppo():
     weight_dir = os.path.join(OUTPUT_DIR, "models")
     os.makedirs(weight_dir, exist_ok=True)
@@ -541,7 +541,7 @@ def validate_ppo(env, agent, num_games=100, start_seed=9000):
         state, _, alive = env.next(action)
 
         while alive:
-            action, _, _, _ = agent.get_action(state)  # greedy（其实 PPO 是随机采样，但 eval() 下不影响）
+            action, _, _, _ = agent.get_action(state)  # greedy
             state, _, alive = env.next(action)
 
         scores.append(env.game.score)

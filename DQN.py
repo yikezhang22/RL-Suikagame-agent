@@ -23,6 +23,7 @@ for d in [BUFFER_DIR, OUTPUT_DIR]:
 
 FINAL_PARAM_PATH = os.path.join(OUTPUT_DIR,"final.pdparams")
 
+# Training hyperparameters
 LEARN_FREQUENCY = 1
 MEMORY_SIZE = 50000
 MEMORY_WARMUP_SIZE = 5000
@@ -48,9 +49,9 @@ class ReplayMemory(collections.deque):
         # feature_batch, action_batch, reward_batch, next_feature_batch, alive_batch = experiences
         features, actions, rewards, next_features, alives = zip(*mini_batch)
 
-        # 确保正确堆叠数组
+        # Ensure correct stacking of arrays
         feature_batch = np.stack(features)
-        # action可能是数组或标量，统一处理
+        # Actions may be scalars or arrays; normalize to scalar
         action_batch = np.array([a if np.isscalar(a) else a.item() for a in actions])
         reward_batch = np.array(rewards, dtype=np.float32)
         next_feature_batch = np.stack(next_features)
@@ -193,8 +194,6 @@ def run_episode(
         action = agent.sample(feature)
         next_feature, reward, alive = env.next(action)
 
-        # reward = reward if alive else -1000
-
         memory.append((feature, action, reward, next_feature, alive))
 
         if (
@@ -308,7 +307,6 @@ if __name__ == "__main__":
         "reward": [],
         "epsilon": [],
         "loss": [],
-        # "score": []
     }
 
     print("Warm up.")
@@ -339,14 +337,13 @@ if __name__ == "__main__":
         history["reward"].append(total_reward)
         history["epsilon"].append(agent.e_greed)
         history["loss"].append(avg_loss)
-        # history["score"].append(score)
 
+    # Save model, history and replay buffer
     paddle.save(agent.policy_net.state_dict(), FINAL_PARAM_PATH)
     print(f"Training complete, final model saved to {FINAL_PARAM_PATH}")
 
     pd.DataFrame(history).to_csv(history_path, index=False)
     print(f"Training history saved to {history_path}")
-
 
     torch.save(list(memory), os.path.join(BUFFER_DIR, "replay_buffer_final.pt"))
     print("[INFO] Final replay buffer saved.")

@@ -13,16 +13,14 @@ import torch.optim as optim
 import torch.nn.functional as F
 from GameInterface import GameInterface
 
-# 设置设备
+
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-# ============================================
-# 超参数
-# ============================================
+# Training hyperparameter
 MEMORY_SIZE = 50000
 MEMORY_WARMUP_SIZE = 5000
 BATCH_SIZE = 32
-LEARNING_RATE = 0.00005  # 🔧 降低学习率提高稳定性 (0.0001 → 0.00005)
+LEARNING_RATE = 0.00005
 GAMMA = 0.99
 TARGET_UPDATE = 200
 
@@ -31,15 +29,14 @@ BUFFER_DIR = "buffer"
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 os.makedirs(BUFFER_DIR, exist_ok=True)
 
-# ============================================
+
 # CNN Q-Network
-# ============================================
 class CNN_QNet(nn.Module):
     """
     CNN-based Q-Network for Suika Game
 
-    Input: (batch, 2, 20, 16) - 2通道的20×16特征图
-    Output: (batch, 16) - 16个动作的Q值
+    Input: (batch, 2, 20, 16)
+    Output: (batch, 16)
     """
     def __init__(self, action_dim=16):
         super(CNN_QNet, self).__init__()
@@ -54,10 +51,9 @@ class CNN_QNet(nn.Module):
         self.conv3 = nn.Conv2d(32, 64, kernel_size=3, stride=1, padding=1)
         self.bn3 = nn.BatchNorm2d(64)
 
-        # MaxPooling (optional, 减少维度)
+        # MaxPooling
         self.pool = nn.MaxPool2d(kernel_size=2, stride=2)
 
-        # 计算flatten后的维度
         # After conv: (2, 20, 16)
         # After pool1: (16, 10, 8)
         # After pool2: (32, 5, 4)
@@ -76,50 +72,48 @@ class CNN_QNet(nn.Module):
         x = self.conv1(x)
         x = self.bn1(x)
         x = F.relu(x)
-        x = self.pool(x)  # → (batch, 16, 10, 8)
+        x = self.pool(x)
 
         # Conv block 2
         x = self.conv2(x)
         x = self.bn2(x)
         x = F.relu(x)
-        x = self.pool(x)  # → (batch, 32, 5, 4)
+        x = self.pool(x)
 
         # Conv block 3 (no pool to preserve info)
         x = self.conv3(x)
         x = self.bn3(x)
-        x = F.relu(x)  # → (batch, 64, 5, 4)
+        x = F.relu(x)
 
         # Flatten
-        x = x.view(x.size(0), -1)  # → (batch, 1280)
+        x = x.view(x.size(0), -1)
 
         # FC layers
         x = F.relu(self.fc1(x))
         x = self.dropout(x)
         x = F.relu(self.fc2(x))
         x = self.dropout(x)
-        x = self.fc3(x)  # → (batch, 16)
+        x = self.fc3(x)
 
         return x
 
 
-# ============================================
 # Replay Buffer
-# ============================================
 class ReplayMemory:
     def __init__(self, max_size=MEMORY_SIZE):
         self.buffer = collections.deque(maxlen=max_size)
 
     def push(self, state, action, reward, next_state, done):
-        """存储一条经验"""
+        # Store one transition
         self.buffer.append((state, action, reward, next_state, done))
 
     def sample(self, batch_size):
-        """采样batch"""
+        # Sample a minibatch of transitions
         batch = random.sample(self.buffer, batch_size)
         states, actions, rewards, next_states, dones = zip(*batch)
 
-        # 转换为numpy数组
-        states = np.array(states, dtype=np.float32)      # (batch, 640)
+        # Convert to NumPy arrays
+        states = np.array(states, dtype=np.float32)
         actions = np.array(actions, dtype=np.int64)
         rewards = np.array(rewards, dtype=np.float32)
         next_states = np.array(next_states, dtype=np.float32)
@@ -131,9 +125,7 @@ class ReplayMemory:
         return len(self.buffer)
 
 
-# ============================================
 # CNN DQN Agent
-# ============================================
 class CNN_DQN_Agent:
     def __init__(self, action_dim=16, learning_rate=LEARNING_RATE,
                  epsilon_start=1.0, epsilon_end=0.01, epsilon_decay=0.995):
@@ -142,55 +134,31 @@ class CNN_DQN_Agent:
         self.epsilon_end = epsilon_end
         self.epsilon_decay = epsilon_decay
 
-        # 创建Q网络和目标网络
+        # Create Q-network and target network
         self.policy_net = CNN_QNet(action_dim).to(device)
         self.target_net = CNN_QNet(action_dim).to(device)
         self.target_net.load_state_dict(self.policy_net.state_dict())
         self.target_net.eval()
 
-        # 优化器
+        # Optimizer
         self.optimizer = optim.Adam(self.policy_net.parameters(), lr=learning_rate)
 
-        # 计数器
+        # Counter
         self.global_step = 0
         self.target_update = TARGET_UPDATE
 
-    def preprocess_state(self, state):
-        """
-        预处理状态：(640,) → (20, 16, 2) → (2, 20, 16)
-
-        Args:
-            state: numpy array of shape (640,) or (batch, 640)
-
-        Returns:
-            torch tensor of shape (2, 20, 16) or (batch, 2, 20, 16)
-        """
+    def preprocess_state(self, state):  
         if state.ndim == 1:  # Single state (640,)
-            # (640,) → (20, 16, 2)
             state = state.reshape(20, 16, 2)
-            # (20, 16, 2) → (2, 20, 16)
             state = np.transpose(state, (2, 0, 1))
-            state = torch.FloatTensor(state).unsqueeze(0).to(device)  # Add batch dim
-        else:  # Batch of states (batch, 640)
-            # (batch, 640) → (batch, 20, 16, 2)
+            state = torch.FloatTensor(state).unsqueeze(0).to(device)
+        else: 
             state = state.reshape(-1, 20, 16, 2)
-            # (batch, 20, 16, 2) → (batch, 2, 20, 16)
             state = np.transpose(state, (0, 3, 1, 2))
             state = torch.FloatTensor(state).to(device)
-
         return state
 
     def select_action(self, state, training=True):
-        """
-        选择动作（ε-greedy）
-
-        Args:
-            state: numpy array (640,)
-            training: 是否训练模式
-
-        Returns:
-            action: int
-        """
         if training and random.random() < self.epsilon:
             return random.randint(0, self.action_dim - 1)
 
@@ -202,14 +170,11 @@ class CNN_DQN_Agent:
         return action
 
     def learn(self, memory, batch_size=BATCH_SIZE):
-        """从replay buffer学习 (with numerical stability)"""
         if len(memory) < batch_size:
             return None
 
-        # 采样batch
         states, actions, rewards, next_states, dones = memory.sample(batch_size)
 
-        # 预处理状态 (batch, 640) → (batch, 2, 20, 16)
         states = self.preprocess_state(states)
         next_states = self.preprocess_state(next_states)
 
@@ -217,36 +182,31 @@ class CNN_DQN_Agent:
         rewards = torch.FloatTensor(rewards).to(device)
         dones = torch.FloatTensor(dones).to(device)
 
-        # 🔧 归一化reward (防止Q值爆炸)
+        # Normalize rewards to prevent exploding Q-values
         rewards = rewards / 100.0
 
-        # 计算当前Q值
         q_values = self.policy_net(states)
-        # 🔧 裁剪Q值到合理范围
         q_values = torch.clamp(q_values, -10, 10)
         current_q = q_values.gather(1, actions.unsqueeze(1)).squeeze(1)
 
-        # 计算目标Q值
         with torch.no_grad():
             next_q_values = self.target_net(next_states)
-            # 🔧 裁剪目标网络的Q值
-            next_q_values = torch.clamp(next_q_values, -10, 10)
+            next_q_values = torch.clamp(next_q_values, -10, 10) # Clamp
             next_q = next_q_values.max(1)[0]
             target_q = rewards + GAMMA * next_q * (1 - dones)
-            # 🔧 裁剪目标Q值
-            target_q = torch.clamp(target_q, -10, 10)
+            target_q = torch.clamp(target_q, -10, 10) # Clamp
 
-        # 🔧 使用Huber loss替代MSE (对异常值更鲁棒)
+        # Use Huber loss instead of MSE for robustness to outliers
         loss = F.smooth_l1_loss(current_q, target_q)
 
-        # 优化
+
         self.optimizer.zero_grad()
         loss.backward()
-        # 🔧 更强的梯度裁剪
+
+        # Stronger gradient clipping
         torch.nn.utils.clip_grad_norm_(self.policy_net.parameters(), 1.0)
         self.optimizer.step()
 
-        # 更新target network
         self.global_step += 1
         if self.global_step % self.target_update == 0:
             self.target_net.load_state_dict(self.policy_net.state_dict())
@@ -254,11 +214,9 @@ class CNN_DQN_Agent:
         return loss.item()
 
     def decay_epsilon(self):
-        """衰减epsilon"""
         self.epsilon = max(self.epsilon_end, self.epsilon * self.epsilon_decay)
 
     def save(self, path):
-        """保存模型"""
         torch.save({
             'policy_net': self.policy_net.state_dict(),
             'target_net': self.target_net.state_dict(),
@@ -269,7 +227,6 @@ class CNN_DQN_Agent:
         print(f"Model saved to {path}")
 
     def load(self, path):
-        """加载模型"""
         checkpoint = torch.load(path, map_location=device)
         self.policy_net.load_state_dict(checkpoint['policy_net'])
         self.target_net.load_state_dict(checkpoint['target_net'])
@@ -278,23 +235,9 @@ class CNN_DQN_Agent:
         self.global_step = checkpoint['global_step']
 
 
-# ============================================
-# 验证函数
-# ============================================
+# validation function
 def validate(env, agent, num_games=20, start_seed=9000):
-    """
-    验证函数：固定seed，无探索
-
-    Args:
-        env: 游戏环境
-        agent: CNN_DQN_Agent
-        num_games: 验证局数
-        start_seed: 起始seed
-
-    Returns:
-        scores: 验证分数列表
-    """
-    agent.policy_net.eval()  # 评估模式
+    agent.policy_net.eval()
     scores = []
 
     for i in range(num_games):
@@ -303,18 +246,16 @@ def validate(env, agent, num_games=20, start_seed=9000):
         state, _, alive = env.next(action)
 
         while alive:
-            action = agent.select_action(state, training=False)  # 贪婪策略
+            action = agent.select_action(state, training=False)  # greedy
             state, _, alive = env.next(action)
 
         scores.append(env.game.score)
 
-    agent.policy_net.train()  # 回到训练模式
+    agent.policy_net.train()
     return scores
 
 
-# ============================================
 # 训练函数（带验证集和Early Stopping）
-# ============================================
 def train_cnn_dqn(env, agent, memory, num_episodes=2000,
                   save_interval=500, model_dir="weights_cnn_dqn",
                   val_interval=100, val_games=20, patience=500):

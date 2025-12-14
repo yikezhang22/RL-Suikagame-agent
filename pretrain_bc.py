@@ -1,10 +1,3 @@
-"""
-pretrain_bc.py
-
-从 replay_buffer.pt 中提取 (state, action) 做 Behavior Cloning (BC) 预训练，
-训练一个 policy 网络，输出 BC_pretrained_policy.pt。
-"""
-
 import os
 import numpy as np
 import torch
@@ -14,12 +7,14 @@ from torch.utils.data import Dataset, DataLoader
 
 OUTPUT_DIR = "BC"
 os.makedirs(OUTPUT_DIR,exist_ok=True)
-# SAVE_MODEL_PATH = os.path.join(OUTPUT_DIR, "BC_pretrained_policy.pt")
-SAVE_MODEL_PATH =os.path.join(OUTPUT_DIR,"BC_pretrained_policy_cnn.pt")
 
-# REPLAY_BUFFER_PATH = "buffer/replay_buffer_final.pt"
-REPLAY_BUFFER_PATH = "buffer/replay_buffer_final_cnn.pt"
+# BC_MLP
+SAVE_MODEL_PATH = os.path.join(OUTPUT_DIR, "BC_pretrained_policy.pt") 
+REPLAY_BUFFER_PATH = "buffer/replay_buffer_final.pt"
 
+# BC_CNN
+# SAVE_MODEL_PATH =os.path.join(OUTPUT_DIR,"BC_pretrained_policy_cnn.pt")
+# REPLAY_BUFFER_PATH = "buffer/replay_buffer_final_cnn.pt"
 
 BATCH_SIZE = 256
 EPOCHS = 50
@@ -34,7 +29,6 @@ class BCDataset(Dataset):
         print("[INFO] Loading transitions for BC...")
         for (s, a, r, ns, alive) in buffer:
 
-            # ---- 统一 action 为 int ----
             if hasattr(a, "shape") and a.shape == (1,):
                 a = a.item()
             elif hasattr(a, "item"):
@@ -79,7 +73,7 @@ def main():
     buffer = torch.load(REPLAY_BUFFER_PATH,weights_only=False)
     print(f"[INFO] Loaded transitions: {len(buffer)}")
 
-    # --- 构建 BC 数据集 ---
+    # Build BC dataset
     dataset = BCDataset(buffer)
     dataloader = DataLoader(dataset, batch_size=BATCH_SIZE, shuffle=True)
 
@@ -88,7 +82,7 @@ def main():
 
     print(f"[INFO] state_dim={state_dim}, action_dim={action_dim}")
 
-    # --- 初始化模型 ---
+    # Initialize model
     model = PolicyNetwork(state_dim, action_dim)
     model.train()
 
@@ -113,12 +107,12 @@ def main():
         avg_loss_lst.append(avg_loss)
         print(f"Epoch {epoch+1}/{EPOCHS}  Loss={avg_loss:.4f}")
 
-    # save model
+    # Save model
     os.makedirs(os.path.dirname(SAVE_MODEL_PATH), exist_ok=True)
     torch.save(model.state_dict(), SAVE_MODEL_PATH)
     print(f"[INFO] BC pretrained policy saved → {SAVE_MODEL_PATH}")
 
-    # save loss
+    # Save loss
     LOSS_PATH = os.path.join(OUTPUT_DIR, "loss_cnn.npy")
     np.save(LOSS_PATH, np.array(avg_loss_lst))
     print(f"[INFO] Loss saved → {LOSS_PATH}")

@@ -10,11 +10,16 @@ Real Physics MCTS - 使用真实物理模拟的MCTS
    - 未来3步奖励累积
 """
 
+import os
 import numpy as np
 import math
 import copy
 from typing import List, Dict, Optional
 from Game import FRUIT_RADIUS
+
+
+MCTS_SAVE_DIR = "MCTS"
+os.makedirs(MCTS_SAVE_DIR, exist_ok=True)
 
 
 class RealPhysicsConfig:
@@ -100,7 +105,7 @@ class RealPhysicsNode:
         return max(self.children.items(), key=lambda x: x[1].visit_count)[0]
 
 
-class RealPhysicsMCTS:
+class RealPhysicsMCS:
     """使用真实物理的MCTS"""
 
     def __init__(self):
