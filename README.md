@@ -32,33 +32,55 @@ This project implements a physics-based fruit merging game where fruits fall and
 ## Project Structure
 
 ```
-DQN_FruitMerger-cqa/
-├── Game.py                      # Core game engine with physics
-├── GameInterface.py             # RL environment interface
-├── GameEvent.py                  # Event system for user input
-├── PRNG.py                      # Custom pseudo-random number generator
-├── render_utils.py              # Rendering utilities
-│
-├── MLP_DQN.py                   # MLP-based DQN (PaddlePaddle)
-├── CNN_DQN.py                   # CNN-based DQN (PyTorch)
-├── online_PPO.py                # PPO training script
-├── pretrain_bc.py               # Behavioral cloning pretraining
-├── MCS_real_physics.py          # Monte Carlo Search agent
-│
-├── AIPlay.py                    # PPO inference and video recording
-├── InteractivePlay.py           # Human-playable GUI
-├── evaluate_mcs_real_physics.py # MCS evaluation script
-│
-├── resources/
-│   └── images/                  # Fruit sprites (01.png - 11.png)
-├── model_path/                  # Saved model checkpoints
-├── buffer/                      # Replay buffer saves
-├── visualization.ipynb          # Jupyter notebook for analysis
-│
-└── requirements.txt             # Python dependencies
+RL-Suikagame-agent/
+├── README.md                        # This file
+└── DQN_FruitMerger-final/           # Main project directory
+    ├── Game.py                      # Core game engine with physics
+    ├── GameInterface.py             # RL environment interface
+    ├── GameEvent.py                 # Event system for user input
+    ├── PRNG.py                      # Custom pseudo-random number generator
+    ├── render_utils.py              # Rendering utilities
+    │
+    ├── MLP_DQN.py                   # MLP-based DQN (PaddlePaddle)
+    ├── CNN_DQN.py                   # CNN-based DQN (PyTorch)
+    ├── online_PPO.py                # PPO training script
+    ├── pretrain_bc.py               # Behavioral cloning pretraining
+    ├── MCS_real_physics.py          # Monte Carlo Search agent
+    │
+    ├── AIPlay.py                    # PPO inference and video recording
+    ├── InteractivePlay.py           # Human-playable GUI
+    ├── evaluate_mcs_real_physics.py # MCS evaluation script
+    │
+    ├── resources/
+    │   └── images/                  # Fruit sprites (01.png - 11.png)
+    ├── model_path/                  # Saved model checkpoints
+    ├── buffer/                      # Replay buffer saves
+    └── visualization.ipynb          # Jupyter notebook for analysis
 ```
 
+## Installation
+
+### Dependencies
+
+```bash
+pip install numpy opencv-python pymunk torch paddlepaddle pandas
+```
+
+**Required packages:**
+- `numpy` - Numerical computing
+- `opencv-python` - Image processing and GUI
+- `pymunk` - 2D physics engine
+- `torch` - PyTorch for CNN-DQN and PPO
+- `paddlepaddle` - PaddlePaddle for MLP-DQN
+- `pandas` - Data logging and analysis
+
 ## Quick Start
+
+First, navigate to the project directory:
+
+```bash
+cd DQN_FruitMerger-final
+```
 
 ### 1. Interactive Play (Human)
 
@@ -251,8 +273,8 @@ Both DQN implementations log:
 - Validation scores (CNN-DQN)
 
 Results are saved to CSV files:
-- `model_path/MLP_DQN/training_history.csv`
-- `model_path/CNN-DQN/training_history.csv`
+- `DQN_FruitMerger-final/model_path/MLP-DQN/training_history.csv`
+- `DQN_FruitMerger-final/model_path/CNN-DQN/training_history.csv`
 
 ### Evaluation Scripts
 
